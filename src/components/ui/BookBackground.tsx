@@ -1,121 +1,76 @@
-import React from "react";
+import { useState } from "react";
+import type { Book } from "@/types/books";
 
-interface BookBackgroundProps {
-  coverUrls: string[];
+const colours = ["#284c59", "#88483b", "#485539", "#594361", "#976728"];
+
+function BackgroundBook({ book, index }: { book: Book; index: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-md">
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-between p-3 text-center text-white"
+        style={{ backgroundColor: colours[index % colours.length] }}
+      >
+        <span className="line-clamp-4 font-merriweather text-sm font-bold sm:text-xl">
+          {book.title.split(/: | \(/)[0]}
+        </span>
+        <span className="line-clamp-2 text-xs uppercase tracking-wide">{book.author}</span>
+      </div>
+      {book.coverUrl && !failed && (
+        <img
+          src={book.coverUrl}
+          alt={book.title}
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+          onError={() => setFailed(true)}
+          onLoad={({ currentTarget }) => {
+            if (currentTarget.naturalWidth <= 1) setFailed(true);
+          }}
+        />
+      )}
+    </div>
+  );
 }
 
-const BookBackground = ({ coverUrls }: BookBackgroundProps) => {
-  const numColumns = 3;
-  const minBooksPerColumn = 3;
-  const minTotalBooks = numColumns * minBooksPerColumn;
+export default function BookBackground({ books }: { books: Book[] }) {
+  if (!books.length) return null;
 
-  // Calculate animation duration based on number of books
-  const getAnimationDuration = () => {
-    const booksPerColumn = Math.ceil(coverUrls.length / numColumns);
-    // Base duration of 20s for minimum books, add 5s for each additional book
-    const duration = Math.max(
-      20,
-      20 + (booksPerColumn - minBooksPerColumn) * 1
-    );
-    return `${duration}s`;
-  };
+  const renderBook = (book: Book, index: number) => (
+    <BackgroundBook key={JSON.stringify([index, book.title, book.coverUrl])} book={book} index={index} />
+  );
 
-  // If we don't have enough books for a good scrolling effect, show static grid
-  if (coverUrls.length < minTotalBooks) {
-    // Create an array of 12 items (3x4 grid) by repeating the coverUrls as needed
-    const repeatedCovers = Array.from(
-      { length: 12 },
-      (_, i) => coverUrls[i % coverUrls.length]
-    );
-
+  if (books.length < 9) {
     return (
-      <div className="fixed inset-0 -z-10 overflow-hidden flex justify-center">
-        <div className="w-full max-w-3xl">
-          <div
-            className="grid grid-cols-3 gap-4 auto-rows-max mx-auto"
-            style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
-          >
-            {repeatedCovers.map((coverUrl, index) => (
-              <div key={index} className="aspect-[2/3] w-full">
-                <img
-                  src={coverUrl}
-                  alt="Book cover"
-                  className="w-full h-full object-cover rounded-md shadow-md"
-                  loading="lazy"
-                />
-              </div>
-            ))}
-          </div>
+      <div aria-hidden="true" className="fixed inset-0 -z-10 flex items-center justify-center overflow-hidden">
+        <div className="grid w-full max-w-3xl grid-cols-3 gap-4">
+          {books.map(renderBook)}
         </div>
       </div>
     );
   }
 
-  // Add this function to get books for each column with equal lengths
-  const getColumnBooks = (columnIndex: number) => {
-    const columnBooks = coverUrls.filter(
-      (_, i) => i % numColumns === columnIndex
-    );
-    // Find the maximum length among all columns
-    const maxLength = Math.max(
-      ...Array.from(
-        { length: numColumns },
-        (_, i) => coverUrls.filter((_, j) => j % numColumns === i).length
-      )
-    );
-
-    // Pad shorter columns by repeating books
-    while (columnBooks.length < maxLength) {
-      // Get the last book in the column
-      const lastBook = columnBooks[columnBooks.length - 1];
-      // Get available books excluding the last book
-      const availableBooks = columnBooks.filter((book) => book !== lastBook);
-      // If we have no available books (rare case with only one book), just add any book
-      const bookToAdd =
-        availableBooks.length > 0
-          ? availableBooks[Math.floor(Math.random() * availableBooks.length)]
-          : columnBooks[0];
-      columnBooks.push(bookToAdd);
-    }
-
-    let duplicatedColumnBooks = [...columnBooks, ...columnBooks];
-
-    return duplicatedColumnBooks;
-  };
-
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden flex justify-center p-2">
-      <div className="w-full max-w-2xl flex gap-4 h-full">
-        {Array.from({ length: numColumns }, (_, index) => (
-          <div key={index} className="column">
-            <div
-              className="vertical-scroll"
-              style={{
-                willChange: "transform",
-                backfaceVisibility: "hidden",
-                display: "flex",
-                flexDirection: "column",
-                gap: "1rem",
-                transform: "translateZ(0)",
-                animationDuration: getAnimationDuration(),
-              }}
-            >
-              {getColumnBooks(index).map((coverUrl, imgIndex) => (
-                <div key={imgIndex} className="aspect-[2/3]">
-                  <img
-                    src={coverUrl}
-                    alt="Book cover"
-                    className="w-full h-full object-cover rounded-md shadow-md"
-                    loading="lazy"
-                  />
-                </div>
-              ))}
+    <div aria-hidden="true" className="fixed inset-0 -z-10 flex justify-center overflow-hidden p-2">
+      <div className="flex h-full w-full max-w-2xl gap-4">
+        {[0, 1, 2].map(column => {
+          const items = books.filter((_, i) => i % 3 === column);
+          return (
+            <div key={column} className="column">
+              <div
+                className="vertical-scroll"
+                style={{ animationDuration: `${17 + items.length}s` }}
+              >
+                {/* Repeat the full column only for the seamless animation loop. */}
+                {[0, 1].map(copy => (
+                  <div key={copy} className="grid gap-4">
+                    {items.map((book, i) => renderBook(book, i * 3 + column))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
-};
-
-export default BookBackground;
+}

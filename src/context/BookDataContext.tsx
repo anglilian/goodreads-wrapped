@@ -69,7 +69,12 @@ export function BookDataProvider({
         return;
       }
 
-      await loadCovers(booksThisYear);
+      // Reuse known artwork only for exact ISBN matches, never sample reading data.
+      const knownCovers = new Map(getDemoBooks(currentYear).map(book => [book.isbn, book.coverUrl]));
+      for (const book of booksThisYear) {
+        book.coverUrl = knownCovers.get(book.isbn);
+      }
+      await loadCovers(booksThisYear.filter(book => !book.coverUrl));
       // Store all books
       setBooks(allProcessedBooks);
     } catch (err) {

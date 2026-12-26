@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { BookDataContextType, Book, RawBook } from "@/types/books";
 import { loadCovers } from "@/utils/loadCovers";
 import { getDemoBooks, mockGenreAnalysis } from "@/tests/testData";
@@ -29,7 +29,11 @@ export function BookDataProvider({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sharedBy, setSharedBy] = useState<string | null>(null);
+  const coverJob = useRef<AbortController | null>(null);
+  useEffect(() => () => coverJob.current?.abort(), []);
+
   const processBooks = async (rawBooks: RawBook[]) => {
+    coverJob.current?.abort();
     setIsLoading(true);
     setError(null);
 
@@ -74,9 +78,16 @@ export function BookDataProvider({
       for (const book of booksThisYear) {
         book.coverUrl = knownCovers.get(book.isbn);
       }
-      await loadCovers(booksThisYear.filter(book => !book.coverUrl));
-      // Store all books
       setBooks(allProcessedBooks);
+
+      const job = new AbortController();
+      coverJob.current = job;
+      void loadCovers(booksThisYear, job.signal, (group, update) => {
+        if (job.signal.aborted) return;
+        setBooks(previous => previous.map(book =>
+          group.includes(book) ? { ...book, ...update } : book
+        ));
+      }).catch(error => console.warn("Cover lookup failed", error));
     } catch (err) {
       setError(
         err instanceof Error
@@ -117,11 +128,13 @@ export function BookDataProvider({
   }, [demoYear]);
 
   const startDemo = () => {
+    coverJob.current?.abort();
     setDemoYear(new Date().getFullYear());
     setGenreAnalysis(mockGenreAnalysis);
   };
 
   const clearBooks = () => {
+    coverJob.current?.abort();
     setDemoYear(null);
     setBooks([]);
     setGenreAnalysis(null);
@@ -129,6 +142,7 @@ export function BookDataProvider({
   };
 
   const loadSharedData = async (readerId: string) => {
+    coverJob.current?.abort();
     setIsLoading(true);
     setError(null);
 

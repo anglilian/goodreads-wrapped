@@ -23,7 +23,7 @@ export interface BookDataContextType {
   isLoading: boolean;
   error: string | null;
   processBooks: (rawBooks: RawBook[]) => Promise<void>;
-  setProcessedBooks: (books: Book[]) => void;
+  startDemo: () => void;
   clearBooks: () => void;
   genreAnalysis: {
     genre: string;

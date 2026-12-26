@@ -7,16 +7,14 @@ import { useBookData } from "@/hooks/useBookData";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
-import { mockBooks, mockGenreAnalysis } from "@/tests/testData";
 import HelpModal from "@/components/app/HelpModal";
 
 function WelcomePageContent() {
   const {
     books,
     isLoading,
-    setProcessedBooks,
+    startDemo,
     loadSharedData,
-    setGenreAnalysis,
     clearBooks,
     goodreadsYear,
   } = useBookData();
@@ -36,11 +34,6 @@ function WelcomePageContent() {
   }, [readerId, clearBooks, loadSharedData, router, isLoading]);
 
   const shouldShowLoader = isLoading || (readerId && books.length === 0);
-
-  const handleUseDemoData = () => {
-    setProcessedBooks(mockBooks);
-    setGenreAnalysis(mockGenreAnalysis);
-  };
 
   return (
     <main>
@@ -80,7 +73,7 @@ function WelcomePageContent() {
               <div className="flex flex-col gap-2 ">
                 <p className="font-bold text-center">Step 2</p>
                 <CSVUploader />
-                <button onClick={handleUseDemoData} className="btn-secondary">
+                <button onClick={startDemo} className="btn-secondary">
                   Use demo data
                 </button>
               </div>

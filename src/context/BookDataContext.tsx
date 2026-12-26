@@ -1,8 +1,9 @@
 "use client";
-import { createContext, useState, ReactNode } from "react";
+import { createContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { BookDataContextType, Book, RawBook } from "@/types/books";
 import { getBookDataByTitleAuthor, useGoogleBooksAPI } from "@/hooks/useGoogleBooksAPI";
 import { useOpenLibraryAPI } from "@/hooks/useOpenLibraryAPI";
+import { getDemoBooks, mockGenreAnalysis } from "@/tests/testData";
 import { getGoodreadsYear } from "@/utils/getGoodreadsYear";
 
 export const BookDataContext = createContext<BookDataContextType | undefined>(
@@ -150,7 +151,40 @@ export function BookDataProvider({
     }
   };
 
+  // Demo dates follow the calendar, independently of the upload cutoff in July.
+  const [demoYear, setDemoYear] = useState<number | null>(null);
+  const demoBooks = useMemo(
+    () => demoYear === null ? null : getDemoBooks(demoYear),
+    [demoYear]
+  );
+
+  useEffect(() => {
+    if (demoYear === null) return;
+
+    let timer: number;
+    const refreshYear = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setDemoYear(now.getFullYear());
+      const nextYear = new Date(now.getFullYear() + 1, 0, 1);
+      // Cap the delay because a year exceeds the browser timeout limit.
+      timer = window.setTimeout(refreshYear, Math.min(86400000, nextYear.getTime() - now.getTime()));
+    };
+    refreshYear();
+    document.addEventListener("visibilitychange", refreshYear);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshYear);
+    };
+  }, [demoYear]);
+
+  const startDemo = () => {
+    setDemoYear(new Date().getFullYear());
+    setGenreAnalysis(mockGenreAnalysis);
+  };
+
   const clearBooks = () => {
+    setDemoYear(null);
     setBooks([]);
     setGenreAnalysis(null);
     setSharedBy(null);
@@ -191,17 +225,17 @@ export function BookDataProvider({
   };
 
   const value = {
-    books,
+    books: demoBooks ?? books,
     isLoading,
     error,
     processBooks,
-    setProcessedBooks: setBooks,
+    startDemo,
     clearBooks,
     genreAnalysis,
     setGenreAnalysis,
     loadSharedData,
     sharedBy,
-    goodreadsYear: currentYear,
+    goodreadsYear: demoYear ?? currentYear,
   };
 
   return (

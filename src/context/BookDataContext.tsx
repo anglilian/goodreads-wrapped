@@ -1,8 +1,7 @@
 "use client";
 import { createContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { BookDataContextType, Book, RawBook } from "@/types/books";
-import { getBookDataByTitleAuthor, useGoogleBooksAPI } from "@/hooks/useGoogleBooksAPI";
-import { useOpenLibraryAPI } from "@/hooks/useOpenLibraryAPI";
+import { loadCovers } from "@/utils/loadCovers";
 import { getDemoBooks, mockGenreAnalysis } from "@/tests/testData";
 import { getGoodreadsYear } from "@/utils/getGoodreadsYear";
 
@@ -30,9 +29,6 @@ export function BookDataProvider({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sharedBy, setSharedBy] = useState<string | null>(null);
-  const { fetchMultipleBooks } = useGoogleBooksAPI();
-  const { fetchMultipleCovers } = useOpenLibraryAPI();
-
   const processBooks = async (rawBooks: RawBook[]) => {
     setIsLoading(true);
     setError(null);
@@ -73,70 +69,7 @@ export function BookDataProvider({
         return;
       }
 
-      // Separate books with and without ISBNs (only for current year)
-      const booksWithISBN = booksThisYear.filter((book) => book.isbn !== "");
-      const booksWithoutISBN = booksThisYear.filter((book) => book.isbn === "");
-
-      // Process both groups in parallel
-      await Promise.all([
-        // Process books with ISBN through OpenLibrary first, then Google Books as fallback
-        (async () => {
-          if (booksWithISBN.length > 0) {
-            console.time("openLibrary");
-            const openLibraryCoverUrls = await fetchMultipleCovers(
-              booksWithISBN.map((book) => book.isbn)
-            );
-            console.timeEnd("openLibrary");
-
-            booksWithISBN.forEach((book) => {
-              book.coverUrl = openLibraryCoverUrls.get(book.isbn);
-            });
-          }
-        })(),
-
-        // Process books without ISBN through Google Books
-        (async () => {
-          if (booksWithoutISBN.length > 0) {
-            console.time("googleBooks-withoutISBN");
-            const googleBooksData = await fetchMultipleBooks(
-              booksWithoutISBN.map((book) => ({
-                title: book.title,
-                author: book.author,
-              }))
-            );
-            console.timeEnd("googleBooks-withoutISBN");
-
-            booksWithoutISBN.forEach((book) => {
-              const matchingBook = googleBooksData.find(
-                (data) =>
-                  data.title === book.title && data.author === book.author
-              );
-
-              if (matchingBook?.coverUrl) {
-                book.coverUrl = matchingBook.coverUrl;
-              }
-              if (matchingBook?.isbn) {
-                book.isbn = matchingBook.isbn;
-              }
-            });
-          }
-        })(),
-      ]);
-
-      // Process books for this year without covers through Google Books
-      await (async () => {
-        const booksWithoutCovers = allProcessedBooks.filter((book) => !book.coverUrl && book.dateRead.getFullYear() === currentYear);
-
-        const coverPromises = booksWithoutCovers.map(async (book) => {
-          const data = await getBookDataByTitleAuthor(book.title, book.author);
-          if (data.coverUrl) {
-            book.coverUrl = data.coverUrl;
-          }
-        });
-
-        await Promise.all(coverPromises);
-      }) ();
-
+      await loadCovers(booksThisYear);
       // Store all books
       setBooks(allProcessedBooks);
     } catch (err) {

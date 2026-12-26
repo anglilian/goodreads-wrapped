@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.2",
+    "@fontsource/lato": "^6.0.0",
+    "@fontsource/merriweather": "^6.0.0",
     "@neondatabase/serverless": "^0.10.4",
     "@types/papaparse": "^5.3.15",
     "dotenv": "^16.4.5",

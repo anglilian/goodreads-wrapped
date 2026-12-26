@@ -8,6 +8,25 @@ interface BookCoverCarouselProps {
   }[];
 }
 
+function Cover({ book, size }: { book: BookCoverCarouselProps["books"][number]; size: string }) {
+  if (!book.coverUrl) {
+    return (
+      <div className={`${size} flex items-center justify-center overflow-hidden rounded-md bg-background p-2 text-center text-sm`}>
+        <span className="line-clamp-6">{book.title}</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={book.coverUrl}
+      alt={`${book.title} by ${book.author}`}
+      title={`${book.title} by ${book.author}`}
+      className={`${size} object-cover rounded-md shadow-md`}
+      loading="lazy"
+    />
+  );
+}
+
 const BookCoverCarousel = ({ books }: BookCoverCarouselProps) => {
   // If 2 or fewer covers, show static view
   if (books.length <= 2) {
@@ -15,13 +34,7 @@ const BookCoverCarousel = ({ books }: BookCoverCarouselProps) => {
       <div className="flex justify-center gap-4 p-4">
         {books.map((book, index) => (
           <div key={index} className="flex-shrink-0">
-            <img
-              src={book.coverUrl}
-              alt={`${book.title} by ${book.author}`}
-              title={`${book.title} by ${book.author}`}
-              className="h-48 w-32 object-cover rounded-md shadow-md"
-              loading="lazy"
-            />
+            <Cover book={book} size="h-48 w-32" />
           </div>
         ))}
       </div>
@@ -52,13 +65,7 @@ const BookCoverCarousel = ({ books }: BookCoverCarouselProps) => {
       >
         {duplicatedBooks.map((book, index) => (
           <div key={`${book.coverUrl}-${index}`} className="flex-shrink-0">
-            <img
-              src={book.coverUrl}
-              alt={`${book.title} by ${book.author}`}
-              title={`${book.title} by ${book.author}`}
-              className="h-52 w-36 object-cover rounded-md shadow-md"
-              loading="lazy"
-            />
+            <Cover book={book} size="h-52 w-36" />
           </div>
         ))}
       </div>

@@ -1,19 +1,23 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
-import { Lato, Merriweather } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/context/BookDataContext";
 import Footer from "@/components/ui/Footer";
 
-const lato = Lato({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const lato = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/lato/files/lato-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/lato/files/lato-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-lato",
 });
 
-const merriweather = Merriweather({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const merriweather = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/merriweather/files/merriweather-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/merriweather/files/merriweather-latin-700-normal.woff2", weight: "700" },
+  ],
   variable: "--font-merriweather",
 });
 
